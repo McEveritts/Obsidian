@@ -404,6 +404,218 @@ for (const direction of ['ltr', 'rtl']) {
       }
     }
   });
+
+  test(`Detail page secondary built-in and Seer sections stay visible and scrollable across mobile portrait, mobile landscape, and desktop (${direction})`, async () => {
+    const mkCards = (prefix, count, person) => Array.from({ length: count }, (_, idx) => `
+      <div class="card overflowPortraitCard ${person ? 'personCard' : ''} card-hoverable">
+        <div class="cardBox cardBox-bottompadded">
+          <div class="cardScalable">
+            <div class="cardPadder cardPadder-overflowPortrait"></div>
+            <div class="cardImageContainer coveredImage cardContent"></div>
+          </div>
+          <div class="cardText cardTextCentered cardText-first"><bdi>${prefix} ${idx + 1}</bdi></div>
+          <div class="cardText cardTextCentered cardText-secondary"><bdi>Sub ${idx + 1}</bdi></div>
+        </div>
+      </div>`).join('');
+
+    const buildSecondaryHtml = ({ layoutClass, wrapDetailPageContent, includeScrollButtons }) => {
+      const scrollButtons = includeScrollButtons
+        ? `<div class="emby-scrollbuttons" data-testid="scroll-buttons"><button type="button" class="emby-scrollbuttons-button" data-testid="scroll-next-btn">&gt;</button></div>`
+        : '';
+      const sections = `
+        <div id="childrenCollapsible" class="hide verticalSection detailVerticalSection">
+          <h2 class="sectionTitle sectionTitle-cards hide"><span>Hidden</span></h2>
+        </div>
+        <div id="castCollapsible" class="verticalSection detailVerticalSection">
+          <h2 id="peopleHeader" class="sectionTitle sectionTitle-cards padded-right">Cast &amp; Crew</h2>
+          ${scrollButtons}
+          <div is="emby-scroller" class="padded-top-focusscale padded-bottom-focusscale no-padding emby-scroller scrollX hiddenScrollX" data-centerfocus="true">
+            <div id="castContent" is="emby-itemscontainer" class="scrollSlider focuscontainer-x itemsContainer">${mkCards('Actor', 14, true)}</div>
+          </div>
+        </div>
+        <div id="similarCollapsible" class="verticalSection detailVerticalSection verticalSection-extrabottompadding">
+          <h2 class="sectionTitle sectionTitle-cards padded-right">More Like This</h2>
+          <div is="emby-scroller" class="padded-top-focusscale padded-bottom-focusscale no-padding emby-scroller scrollX hiddenScrollX" data-centerfocus="true">
+            <div is="emby-itemscontainer" class="scrollSlider focuscontainer-x itemsContainer similarContent">${mkCards('Similar', 14, false)}</div>
+          </div>
+        </div>
+        <div id="seerRecommended" class="verticalSection emby-scroller-container jellyseerr-details-section" data-jellyseerr-section="true">
+          <h2 class="sectionTitle sectionTitle-cards focuscontainer-x padded-right">Recommended</h2>
+          <div is="emby-scroller" class="padded-top-focusscale padded-bottom-focusscale no-padding emby-scroller" data-horizontal="true" data-centerfocus="card" data-scroll-mode-x="custom" style="scroll-snap-type: none; touch-action: auto; overscroll-behavior-x: contain;">
+            <div is="emby-itemscontainer" class="focuscontainer-x itemsContainer scrollSlider animatedScrollX" style="white-space: nowrap;">${mkCards('Rec', 18, false)}</div>
+          </div>
+        </div>
+        <div id="seerSimilar" class="verticalSection emby-scroller-container jellyseerr-details-section" data-jellyseerr-section="true">
+          <h2 class="sectionTitle sectionTitle-cards focuscontainer-x padded-right">Similar</h2>
+          <div is="emby-scroller" class="padded-top-focusscale padded-bottom-focusscale no-padding emby-scroller scrollX hiddenScrollX" data-horizontal="true" data-centerfocus="card" data-scroll-mode-x="custom" style="scroll-snap-type: none; touch-action: auto; overscroll-behavior-x: contain;">
+            <div is="emby-itemscontainer" class="focuscontainer-x itemsContainer scrollSlider animatedScrollX" style="white-space: nowrap;">${mkCards('SeerSim', 18, false)}</div>
+          </div>
+        </div>`;
+
+      return `<!doctype html>
+      <html dir="${direction}" class="${layoutClass}">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <style>
+          ${upstreamStyles}
+          .emby-scroller-container { position: relative; }
+          .emby-scrollbuttons { position: absolute; top: 0; right: 0; z-index: 1; display: flex; align-items: center; min-width: 104px; min-height: 24px; padding-top: 0.4em; }
+          [dir="rtl"] .emby-scrollbuttons { right: auto; left: 0; }
+          .emby-scroller { display: block; }
+          .scrollX { overflow-x: auto; overflow-y: hidden; }
+          .scrollSlider { display: flex; flex-wrap: nowrap; }
+          .overflowPortraitCard { width: 16vw; min-width: 145px; flex-shrink: 0; }
+          @media (max-width: 767px) { .overflowPortraitCard { width: 38vw; min-width: 130px; } }
+          .detailPageSecondaryContainer { padding-top: 1em; }
+          .detailPageContent { display: flex; flex-direction: column; padding-left: 5%; padding-right: 5%; }
+          .layout-desktop .detailPageContent { padding-left: 32.45vw; padding-right: 2%; }
+          [dir="rtl"].layout-desktop .detailPageContent { padding-left: 2%; padding-right: 32.45vw; }
+        </style>
+        <style>${theme}</style>
+      </head>
+      <body>
+        <main id="itemDetailPage" class="page libraryPage itemDetailPage noSecondaryNavPage selfBackdropPage">
+          <div class="detailPageWrapperContainer">
+            <div class="detailPagePrimaryContainer">
+              <div class="detailImageContainer hide-mobile">
+                <div class="card portraitCard"><div class="cardBox"><div class="cardScalable"><div class="cardPadder cardPadder-portrait"></div></div></div></div>
+              </div>
+              <div class="detailRibbon padded-left padded-right">
+                <div class="infoWrapper"><div class="nameContainer"><h1 class="itemName"><bdi>Sample Movie</bdi></h1></div></div>
+                <div class="mainDetailButtons"></div>
+              </div>
+              <div class="detailPagePrimaryContent padded-right">
+                <div class="detailSection"><div class="detailSectionContent"><p class="overview">Overview text.</p></div></div>
+              </div>
+            </div>
+            <div class="detailPageSecondaryContainer padded-left padded-bottom-page">
+              ${wrapDetailPageContent ? `<div class="detailPageContent">${sections}</div>` : sections}
+            </div>
+          </div>
+        </main>
+      </body>
+      </html>`;
+    };
+
+    const cases = [
+      { label: 'mobile-portrait-12', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, layoutClass: 'layout-mobile', wrapDetailPageContent: false, includeScrollButtons: false },
+      { label: 'mobile-portrait-1011', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, layoutClass: 'layout-mobile', wrapDetailPageContent: true, includeScrollButtons: false },
+      { label: 'mobile-landscape-844-12', viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, layoutClass: 'layout-mobile', wrapDetailPageContent: false, includeScrollButtons: false },
+      { label: 'mobile-landscape-926-1011', viewport: { width: 926, height: 441 }, isMobile: true, hasTouch: true, layoutClass: 'layout-mobile', wrapDetailPageContent: true, includeScrollButtons: false },
+      { label: 'tablet-768', viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true, layoutClass: 'layout-mobile', wrapDetailPageContent: false, includeScrollButtons: false },
+      { label: 'desktop-1920', viewport: { width: 1920, height: 1080 }, isMobile: false, hasTouch: false, layoutClass: 'layout-desktop', wrapDetailPageContent: false, includeScrollButtons: true }
+    ];
+
+    for (const c of cases) {
+      const context = await browser.newContext({ viewport: c.viewport, isMobile: c.isMobile, hasTouch: c.hasTouch });
+      const page = await context.newPage();
+      try {
+        await page.setContent(buildSecondaryHtml(c));
+        const m = await page.evaluate(({ dir, isMobile, includeScrollButtons }) => {
+          const toLogical = rect => dir === 'rtl'
+            ? { start: -rect.right, end: -rect.left, left: rect.left, right: rect.right, width: rect.width, height: rect.height, top: rect.top }
+            : { start: rect.left, end: rect.right, left: rect.left, right: rect.right, width: rect.width, height: rect.height, top: rect.top };
+
+          const sec = document.querySelector('.detailPageSecondaryContainer');
+          const secStyle = getComputedStyle(sec);
+          const hiddenSection = document.querySelector('#childrenCollapsible');
+          const ids = ['castCollapsible', 'similarCollapsible', 'seerRecommended', 'seerSimilar'];
+          const rows = {};
+
+          for (const id of ids) {
+            const el = document.getElementById(id);
+            const h2 = el.querySelector('h2.sectionTitle');
+            const scroller = el.querySelector('.emby-scroller');
+            const firstCard = el.querySelector('.card');
+            const elStyle = getComputedStyle(el);
+            const h2Style = getComputedStyle(h2);
+            const scStyle = getComputedStyle(scroller);
+
+            const beforeScroll = scroller.scrollLeft;
+            scroller.scrollLeft = dir === 'rtl' ? -120 : 120;
+            const afterScroll = scroller.scrollLeft;
+            scroller.scrollLeft = 0;
+
+            rows[id] = {
+              rect: toLogical(el.getBoundingClientRect()),
+              position: elStyle.position,
+              h2Rect: toLogical(h2.getBoundingClientRect()),
+              h2Position: h2Style.position,
+              h2ZIndex: parseInt(h2Style.zIndex, 10),
+              h2Opacity: parseFloat(h2Style.opacity),
+              scrollerOverflowX: scStyle.overflowX,
+              scrollerClientW: scroller.clientWidth,
+              scrollerScrollW: scroller.scrollWidth,
+              didScroll: Math.abs(afterScroll - beforeScroll) > 10,
+              firstCardRect: toLogical(firstCard.getBoundingClientRect())
+            };
+          }
+
+          let scrollButtonClickable = null;
+          let scrollButtonsZIndex = null;
+          if (includeScrollButtons) {
+            const wrap = document.querySelector('[data-testid="scroll-buttons"]');
+            const btn = document.querySelector('[data-testid="scroll-next-btn"]');
+            btn.scrollIntoView({ block: 'center' });
+            const r = btn.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            scrollButtonClickable = hit === btn || btn.contains(hit);
+            scrollButtonsZIndex = parseInt(getComputedStyle(wrap).zIndex, 10);
+          }
+
+          return {
+            docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            viewportW: document.documentElement.clientWidth,
+            secPosition: secStyle.position,
+            secZIndex: parseInt(secStyle.zIndex, 10),
+            secIsolation: secStyle.isolation,
+            hiddenDisplay: getComputedStyle(hiddenSection).display,
+            rows,
+            scrollButtonClickable,
+            scrollButtonsZIndex,
+            isMobile
+          };
+        }, { dir: direction, isMobile: c.isMobile, includeScrollButtons: c.includeScrollButtons });
+
+        assert.equal(m.viewportW, c.viewport.width, `${c.label} (${direction}): layout viewport width must match emulated viewport`);
+        assert.equal(m.docOverflow, 0, `${c.label} (${direction}): zero horizontal page overflow`);
+        assert.equal(m.secPosition, 'relative', `${c.label}: .detailPageSecondaryContainer must be positioned`);
+        assert.equal(m.secZIndex, 1, `${c.label}: .detailPageSecondaryContainer must stack above viewport scrim`);
+        assert.equal(m.secIsolation, 'isolate', `${c.label}: .detailPageSecondaryContainer must isolate paint context`);
+        assert.equal(m.hiddenDisplay, 'none', `${c.label}: hidden .verticalSection.hide must stay display: none`);
+
+        const base = m.rows.castCollapsible;
+        for (const [id, row] of Object.entries(m.rows)) {
+          assert.equal(row.position, 'relative', `${c.label} #${id}: section must be position: relative`);
+          assert.ok(Math.abs(row.rect.width - base.rect.width) <= 1, `${c.label} #${id}: width (${row.rect.width}) must match #castCollapsible (${base.rect.width})`);
+          assert.ok(Math.abs(row.rect.start - base.rect.start) <= 1, `${c.label} #${id}: start edge must align with #castCollapsible`);
+          assert.ok(row.rect.left >= -0.5 && row.rect.right <= m.viewportW + 0.5, `${c.label} #${id}: section must stay inside viewport`);
+
+          assert.equal(row.h2Position, 'relative', `${c.label} #${id}: h2.sectionTitle must be position: relative`);
+          assert.ok(row.h2ZIndex >= 2, `${c.label} #${id}: h2.sectionTitle z-index must be >= 2`);
+          assert.equal(row.h2Opacity, 1, `${c.label} #${id}: h2.sectionTitle must remain opaque`);
+          assert.ok(row.h2Rect.height >= 20, `${c.label} #${id}: h2.sectionTitle must have non-zero height`);
+          assert.ok(row.h2Rect.left >= -0.5 && row.h2Rect.right <= m.viewportW + 0.5, `${c.label} #${id}: h2.sectionTitle must remain inside viewport`);
+          assert.ok(Math.abs(row.h2Rect.start - row.rect.start) <= 1, `${c.label} #${id}: h2.sectionTitle must align with section start edge`);
+          assert.ok(Math.abs(row.firstCardRect.start - base.firstCardRect.start) <= 2, `${c.label} #${id}: first card must start at row start edge, not mid-carousel`);
+
+          assert.ok(row.scrollerScrollW > row.scrollerClientW, `${c.label} #${id}: carousel content must overflow its scroller to be scrollable`);
+          if (c.isMobile) {
+            assert.equal(row.scrollerOverflowX, 'auto', `${c.label} #${id}: mobile/touch scroller must allow native overflow-x: auto even without .scrollX`);
+            assert.equal(row.didScroll, true, `${c.label} #${id}: mobile/touch scroller must scroll horizontally`);
+          }
+        }
+
+        if (c.includeScrollButtons) {
+          assert.ok(m.scrollButtonsZIndex > m.rows.castCollapsible.h2ZIndex, `${c.label}: .emby-scrollbuttons must stack above .sectionTitle`);
+          assert.equal(m.scrollButtonClickable, true, `${c.label}: desktop .emby-scrollbuttons must stay clickable and not intercepted by .sectionTitle`);
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  });
 }
 
 test('Library cover pack includes valid 1920x1080 PNG headers for Music & Playlists and synced docs', () => {

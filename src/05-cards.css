@@ -32,6 +32,25 @@
   touch-action: pan-x pan-y;
 }
 
+/* Mobile/touch horizontal scrollers (including plugin-injected rows such as
+   Jellyfin Enhanced / Seer before or without .scrollX upgrade) must keep
+   native horizontal swipe scrolling instead of overflow-x: clip. */
+.layout-mobile .emby-scroller:not(.scrollY):not([data-horizontal="false"]) {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .emby-scroller:not(.scrollY):not([data-horizontal="false"]) {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+}
+
 /* Pre-promote horizontal carousel tracks to a single composited GPU layer for smooth scrolling */
 .scrollSlider {
   backface-visibility: hidden;

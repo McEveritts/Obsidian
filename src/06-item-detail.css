@@ -48,7 +48,8 @@
 .detailPageWrapperContainer > .detailPagePrimaryContainer,
 .detailPageWrapperContainer > .detailPageSecondaryContainer {
   position: relative !important;
-  z-index: 1;
+  z-index: 1 !important;
+  isolation: isolate;
 }
 
 /* --------------------------------------------------------------------------
@@ -95,8 +96,44 @@
 /* Let backdrop artwork and viewport scrim remain continuous behind lower carousels */
 .detailPageSecondaryContainer,
 .noBackdropTransparency .detailPageSecondaryContainer {
+  position: relative !important;
+  z-index: 1 !important;
+  isolation: isolate;
   background: transparent !important;
   background-color: transparent !important;
+}
+
+/* Keep all built-in and third-party lower detail sections (including Jellyfin Enhanced /
+   Seer rows without .detailVerticalSection and 10.11 .detailPageContent wrappers)
+   bounded to container width with explicit relative positioning so section headers
+   always paint cleanly above backdrop scrims and GPU-promoted carousel tracks. */
+.detailPageSecondaryContainer > *,
+.detailPageSecondaryContainer .verticalSection,
+.detailPageSecondaryContainer .detailVerticalSection {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.detailPageSecondaryContainer .sectionTitle,
+.detailPageSecondaryContainer .sectionTitleContainer {
+  position: relative !important;
+  z-index: 2 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  text-align: start;
+}
+
+.detailPageSecondaryContainer .emby-scrollbuttons {
+  z-index: 3 !important;
+}
+
+.detailPageSecondaryContainer .emby-scroller {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
 }
 
 /* Detail Poster Thumbnail */
@@ -534,6 +571,11 @@
     right: auto !important;
   }
 
+  .detailPageSecondaryContainer {
+    align-items: stretch !important;
+    overflow-x: clip !important;
+  }
+
   .detailImageContainer {
     position: static !important;
     width: 160px !important;
@@ -640,6 +682,8 @@
   .detailPagePrimaryContent,
   .detailSection,
   .detailSection > .verticalSection,
+  .detailPageSecondaryContainer > *,
+  .detailPageSecondaryContainer .verticalSection,
   .detailVerticalSection,
   .detailSectionContent,
   .itemDetailsGroup,

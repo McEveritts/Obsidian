@@ -1853,6 +1853,25 @@ body .infoBanner,
   touch-action: pan-x pan-y;
 }
 
+/* Mobile/touch horizontal scrollers (including plugin-injected rows such as
+   Jellyfin Enhanced / Seer before or without .scrollX upgrade) must keep
+   native horizontal swipe scrolling instead of overflow-x: clip. */
+.layout-mobile .emby-scroller:not(.scrollY):not([data-horizontal="false"]) {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .emby-scroller:not(.scrollY):not([data-horizontal="false"]) {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+}
+
 /* Pre-promote horizontal carousel tracks to a single composited GPU layer for smooth scrolling */
 .scrollSlider {
   backface-visibility: hidden;
@@ -2367,7 +2386,8 @@ body .infoBanner,
 .detailPageWrapperContainer > .detailPagePrimaryContainer,
 .detailPageWrapperContainer > .detailPageSecondaryContainer {
   position: relative !important;
-  z-index: 1;
+  z-index: 1 !important;
+  isolation: isolate;
 }
 
 /* --------------------------------------------------------------------------
@@ -2414,8 +2434,44 @@ body .infoBanner,
 /* Let backdrop artwork and viewport scrim remain continuous behind lower carousels */
 .detailPageSecondaryContainer,
 .noBackdropTransparency .detailPageSecondaryContainer {
+  position: relative !important;
+  z-index: 1 !important;
+  isolation: isolate;
   background: transparent !important;
   background-color: transparent !important;
+}
+
+/* Keep all built-in and third-party lower detail sections (including Jellyfin Enhanced /
+   Seer rows without .detailVerticalSection and 10.11 .detailPageContent wrappers)
+   bounded to container width with explicit relative positioning so section headers
+   always paint cleanly above backdrop scrims and GPU-promoted carousel tracks. */
+.detailPageSecondaryContainer > *,
+.detailPageSecondaryContainer .verticalSection,
+.detailPageSecondaryContainer .detailVerticalSection {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.detailPageSecondaryContainer .sectionTitle,
+.detailPageSecondaryContainer .sectionTitleContainer {
+  position: relative !important;
+  z-index: 2 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  text-align: start;
+}
+
+.detailPageSecondaryContainer .emby-scrollbuttons {
+  z-index: 3 !important;
+}
+
+.detailPageSecondaryContainer .emby-scroller {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
 }
 
 /* Detail Poster Thumbnail */
@@ -2853,6 +2909,11 @@ body .infoBanner,
     right: auto !important;
   }
 
+  .detailPageSecondaryContainer {
+    align-items: stretch !important;
+    overflow-x: clip !important;
+  }
+
   .detailImageContainer {
     position: static !important;
     width: 160px !important;
@@ -2959,6 +3020,8 @@ body .infoBanner,
   .detailPagePrimaryContent,
   .detailSection,
   .detailSection > .verticalSection,
+  .detailPageSecondaryContainer > *,
+  .detailPageSecondaryContainer .verticalSection,
   .detailVerticalSection,
   .detailSectionContent,
   .itemDetailsGroup,
