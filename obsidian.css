@@ -6026,19 +6026,29 @@ progress[aria-valuenow]::before,
    -------------------------------------------------------------------------- */
 #loginPage:not(.hide) {
   display: flex !important;
+  flex-direction: column !important;
   align-items: center !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
   min-height: 100vh !important;
+  box-sizing: border-box !important;
 }
 
 #loginPage.hide {
   display: none !important;
 }
 
+#loginPage > div:not(.visualLoginForm):not(.manualLoginForm) {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  margin-top: auto !important;
+  margin-bottom: auto !important;
+}
+
 /* Glass Login Box */
 #loginPage .visualLoginForm,
 #loginPage .manualLoginForm {
   position: relative !important;
+  box-sizing: border-box !important;
   background: var(--obs-panel-bg) !important;
   backdrop-filter: blur(var(--obs-glass-blur-heavy)) var(--obs-glass-saturation) !important;
   -webkit-backdrop-filter: blur(var(--obs-glass-blur-heavy)) var(--obs-glass-saturation) !important;
@@ -6048,10 +6058,33 @@ progress[aria-valuenow]::before,
   border-left: 1px solid var(--obs-chromatic-border-cyan) !important;
   border-right: 1px solid var(--obs-chromatic-border-fuchsia) !important;
   box-shadow: var(--obs-shadow-panel), var(--obs-chromatic-inset), 0 0 60px rgba(99, 102, 241, 0.22) !important;
-  padding: 2.5rem 2rem !important;
-  max-width: 440px !important;
-  width: 90% !important;
   margin: 0 auto !important;
+}
+
+#loginPage > .visualLoginForm,
+#loginPage > .manualLoginForm {
+  margin: auto !important;
+}
+
+#loginPage .manualLoginForm {
+  width: 100% !important;
+  max-width: 27.5rem !important;
+  padding: 2.5rem 2rem !important;
+}
+
+#loginPage .visualLoginForm {
+  width: fit-content !important;
+  min-width: min(100%, 27.5rem) !important;
+  max-width: min(100%, 62rem) !important;
+  padding: 2.25rem 2rem !important;
+}
+
+#loginPage .visualLoginForm > h1 {
+  margin: 0 0 1.5rem !important;
+  color: var(--obs-white) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.65rem) !important;
 }
 
 #loginPage .visualLoginForm::after,
@@ -6069,32 +6102,117 @@ progress[aria-valuenow]::before,
   z-index: 2;
 }
 
-/* User Profile Cards on Visual Login */
-#loginPage .card.squareCard .cardBox {
-  border-radius: var(--obs-radius-2xl) !important;
-  padding: 0.75rem !important;
+/* User Profile Grid & Cards on Visual Login */
+#loginPage #divUsers,
+#loginPage .visualLoginForm .itemsContainer {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: stretch !important;
+  gap: 1rem !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
 }
 
-#loginPage .card.squareCard .cardImageContainer {
+#loginPage #divUsers .card.squareCard,
+#loginPage .visualLoginForm .itemsContainer > .card.squareCard {
+  width: 11.25rem !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+}
+
+#loginPage .card.squareCard .cardBox {
+  box-sizing: border-box !important;
+  border-radius: var(--obs-radius-2xl) !important;
+  padding: 0.75rem !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#loginPage #divUsers .card.squareCard .cardBox,
+#loginPage .visualLoginForm .itemsContainer > .card.squareCard .cardBox {
+  margin: 0 !important;
+}
+
+#loginPage .card.squareCard .cardScalable {
+  border: 0 !important;
+  border-radius: var(--obs-radius-full) !important;
+  overflow: visible !important;
+}
+
+#loginPage .card.squareCard .cardPadder,
+#loginPage .card.squareCard .cardPadder-square {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: var(--obs-radius-full) !important;
+}
+
+#loginPage .card.squareCard .cardContent {
+  border-radius: var(--obs-radius-full) !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+
+#loginPage .card.squareCard .cardImageContainer,
+#loginPage .card.squareCard .cardImage {
+  box-sizing: border-box !important;
   border-radius: var(--obs-radius-full) !important;
   border: 2px solid var(--obs-glass-border) !important;
   box-shadow: 0 0 20px rgba(99, 102, 241, 0.3) !important;
+  overflow: hidden !important;
+}
+
+#loginPage #divUsers .card.squareCard .cardContent > .cardImageContainer,
+#loginPage #divUsers .card.squareCard .cardContent > .cardImage {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+#loginPage .card.squareCard .cardImage.defaultCardBackground {
+  background-image: linear-gradient(160deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.96) 100%) !important;
+  background-color: rgba(15, 23, 42, 0.96) !important;
+}
+
+#loginPage .card.squareCard .cardImageIcon {
+  color: var(--obs-indigo-300) !important;
+  font-size: clamp(2.5rem, 5vw, 4.25rem) !important;
+  opacity: 0.85 !important;
+}
+
+#loginPage .card.squareCard:hover .cardImage {
+  transform: none !important;
+}
+
+#loginPage .card.squareCard .cardFooter {
+  padding: 0.65rem 0.25rem 0.1rem !important;
+}
+
+#loginPage .card.squareCard .cardFooter .cardText {
+  color: var(--obs-white) !important;
+  font-weight: 600 !important;
+  font-size: 0.95rem !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.01em !important;
+  text-align: center !important;
+  padding: 0 0.25rem !important;
 }
 
 /* Quick Connect, Forgot Password, Manual, Cancel, and Change Server render as
    .raised.emby-button outside the gradient reserved for Sign In. */
 #loginPage .readOnlyContent {
   box-sizing: border-box !important;
-  width: 90% !important;
-  max-width: 440px !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
+  width: 100% !important;
+  max-width: 27.5rem !important;
+  margin: 1rem auto !important;
 }
 
 #loginPage .readOnlyContent > .visualLoginForm,
 #loginPage .readOnlyContent > .manualLoginForm {
   box-sizing: border-box !important;
   width: 100% !important;
+  min-width: 0 !important;
 }
 
 #loginPage .button-submit {
@@ -6157,21 +6275,81 @@ progress[aria-valuenow]::before,
 }
 
 /* --------------------------------------------------------------------------
-   Narrow-Screen Login Container Fitting (<= 360px)
-   Corrects horizontal document overflow on compact viewports
+   TV & Responsive Login Container Fitting
    -------------------------------------------------------------------------- */
+@media (min-width: 601px) {
+  .layout-tv #loginPage .visualLoginForm {
+    max-width: min(100%, 74rem) !important;
+    padding: 2.5rem !important;
+  }
+
+  .layout-tv #loginPage #divUsers,
+  .layout-tv #loginPage .visualLoginForm .itemsContainer {
+    gap: 1.25rem !important;
+  }
+
+  .layout-tv #loginPage #divUsers .card.squareCard,
+  .layout-tv #loginPage .visualLoginForm .itemsContainer > .card.squareCard {
+    width: 12.5em !important;
+  }
+}
+
+@media (max-width: 600px) {
+  #loginPage .visualLoginForm {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 1.75rem 1rem !important;
+  }
+
+  #loginPage .manualLoginForm {
+    padding: 2rem 1.5rem !important;
+  }
+
+  #loginPage #divUsers,
+  #loginPage .visualLoginForm .itemsContainer {
+    gap: 0.75rem !important;
+  }
+
+  #loginPage #divUsers .card.squareCard,
+  #loginPage .visualLoginForm .itemsContainer > .card.squareCard {
+    width: min(10.5rem, calc((100% - 0.75rem) / 2)) !important;
+  }
+
+  #loginPage .card.squareCard .cardBox {
+    padding: 0.6rem !important;
+  }
+}
+
 @media (max-width: 360px) {
   #loginPage .visualLoginForm,
   #loginPage .manualLoginForm,
   #loginPage .readOnlyContent {
     box-sizing: border-box !important;
     width: 100% !important;
-    max-width: 320px !important;
+    max-width: 100% !important;
   }
 
-  #loginPage .visualLoginForm,
+  #loginPage .visualLoginForm {
+    padding: 1.5rem 0.75rem !important;
+  }
+
   #loginPage .manualLoginForm {
-    padding: 2rem 1.25rem !important;
+    padding: 1.75rem 1.15rem !important;
+  }
+
+  #loginPage #divUsers,
+  #loginPage .visualLoginForm .itemsContainer {
+    gap: 0.6rem !important;
+  }
+
+  #loginPage #divUsers .card.squareCard,
+  #loginPage .visualLoginForm .itemsContainer > .card.squareCard {
+    width: min(9.5rem, calc((100% - 0.6rem) / 2)) !important;
+  }
+
+  #loginPage .card.squareCard .cardBox {
+    padding: 0.5rem !important;
   }
 }
 
@@ -6200,7 +6378,47 @@ progress[aria-valuenow]::before,
   word-break: break-word;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  #loginPage .card.squareCard .cardBox,
+  #loginPage .card.squareCard .cardImage,
+  #loginPage .button-submit:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 @media (forced-colors: active) {
+  #loginPage .visualLoginForm,
+  #loginPage .manualLoginForm {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border: 1.5px solid CanvasText !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  #loginPage .visualLoginForm::after,
+  #loginPage .manualLoginForm::after {
+    display: none !important;
+  }
+
+  #loginPage .card.squareCard .cardImageContainer,
+  #loginPage .card.squareCard .cardImage {
+    border-color: CanvasText !important;
+    box-shadow: none !important;
+  }
+
+  #loginPage .card.squareCard .cardImage.defaultCardBackground {
+    background: Canvas !important;
+    color: CanvasText !important;
+  }
+
+  #loginPage .card.squareCard .cardImageIcon {
+    color: CanvasText !important;
+    opacity: 1 !important;
+  }
+
   .quickConnectError {
     background: Canvas !important;
     color: CanvasText !important;

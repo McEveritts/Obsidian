@@ -892,3 +892,339 @@ test('Presets & accessibility: forced-colors: active and prefers-reduced-motion:
     await page.close();
   }
 });
+
+const upstreamLoginStyles = `
+  html, body { margin: 0; padding: 0; font-size: 16px; }
+  .hide { display: none !important; }
+  .flex { display: flex; }
+  .align-items-center { align-items: center; }
+  .justify-content-center { justify-content: center; }
+  .padded-left { padding-left: 3.3%; }
+  .padded-right { padding-right: 3.3%; }
+  .padded-bottom-page { padding-bottom: 5em !important; }
+  .standalonePage { padding-top: 4.5em !important; }
+  .margin-auto-x { margin-left: auto; margin-right: auto; }
+  .margin-auto-y { margin-top: auto; margin-bottom: auto; }
+  .itemsContainer { display: flex; margin: 0 auto; }
+  .vertical-wrap { display: flex; flex-direction: row; flex-wrap: wrap; }
+  .vertical-wrap.centered { justify-content: center; }
+  .card {
+    background: none !important;
+    border: 0;
+    color: inherit !important;
+    display: block;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    margin: 0;
+    padding: 0;
+    contain: layout style;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .cardBox { border: 0 solid transparent; margin: 0.6em; padding: 0 !important; position: relative; }
+  .card.show-focus:not(.show-animation) .cardBox { margin: 0.4em; }
+  .card.show-focus:not(.show-animation) .cardBox:not(.visualCardBox) .cardScalable {
+    border: 0.5em solid transparent;
+    border-radius: 0.7em;
+  }
+  .cardScalable { contain: layout style; position: relative; }
+  .cardPadder { position: relative; }
+  .cardPadder-square { contain: strict; padding-bottom: 100%; }
+  .cardBox:not(.visualCardBox) .cardPadder { background-color: #242424; border-radius: 0.2em; }
+  .cardContent { position: absolute; inset: 0; margin: 0 !important; padding: 0 !important; overflow: hidden; }
+  .cardImageContainer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-position: 50%;
+    background-repeat: no-repeat;
+    background-size: cover;
+    border-radius: 0.2em;
+    position: relative;
+  }
+  .cardScalable .cardImageContainer { contain: strict; height: 100%; width: 100%; }
+  .cardImage { position: absolute; inset: 0; background-position: 50%; background-size: cover; }
+  .defaultCardBackground { display: flex; }
+  .defaultCardBackground1 { background-color: #44bae1; }
+  .defaultCardBackground2 { background-color: #388e3c; }
+  .cardImageIcon { font-size: 5em; margin: auto; }
+  .cardFooter { padding: 0.3em 0.3em 0.5em 0.3em; position: relative; }
+  .cardText { overflow: hidden; padding: 0.06em 2px; text-overflow: ellipsis; white-space: nowrap; }
+  .cardTextCentered { text-align: center !important; }
+  .squareCard { width: 50%; }
+  @media (min-width: 31.25em) { .squareCard { width: 33.3333333333%; } }
+  @media (min-width: 43.75em) { .squareCard { width: 25%; } }
+  @media (min-width: 50em) { .squareCard { width: 20%; } }
+  @media (min-width: 75em) { .squareCard { width: 16.6666666667%; } }
+  @media (min-width: 87.5em) { .squareCard { width: 14.2857142857%; } }
+  @media (min-width: 100em) { .squareCard { width: 12.5%; } }
+  @media (min-width: 120em) { .squareCard { width: 11.1111111111%; } }
+  @media (min-width: 131.25em) { .squareCard { width: 10%; } }
+  .itemsContainer-tv > .squareCard { width: 16.6666666667%; }
+  @media (min-width: 50em) { .readOnlyContent, form { max-width: 54em; } }
+  .emby-input { display: block; width: 100%; box-sizing: border-box; }
+  .emby-button { display: inline-flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; }
+`;
+
+function buildLoginHtml({ direction = 'ltr', layoutClass = 'layout-desktop', tv = false, tvShowAnimation = false, userCount = 4, manual = false }) {
+  const users = Array.from({ length: userCount }, (_, i) => {
+    const cls = 'card squareCard scalableCard squareCard-scalable' + (tv ? (tvShowAnimation ? ' show-focus show-animation' : ' show-focus') : '');
+    const hasPhoto = i % 2 === 0;
+    const avatar = hasPhoto
+      ? '<div class="cardImageContainer coveredImage" style="background-color:#3b82f6;"></div>'
+      : `<div class="cardImage flex align-items-center justify-content-center defaultCardBackground defaultCardBackground${(i % 2) + 1}"><span class="material-icons cardImageIcon person" aria-hidden="true">person</span></div>`;
+    const displayName = i === 1 ? 'AlexandriaVeryLongProfileName_2026' : `User ${i + 1}`;
+    return `<button type="button" class="${cls}" data-testid="login-user-card">
+      <div class="cardBox cardBox-bottompadded">
+        <div class="cardScalable">
+          <div class="cardPadder cardPadder-square"></div>
+          <div class="cardContent" data-haspw="true" data-username="${displayName}" data-userid="u${i + 1}">
+            ${avatar}
+          </div>
+        </div>
+        <div class="cardFooter visualCardBox-cardFooter">
+          <div class="cardText singleCardText cardTextCentered">${displayName}</div>
+        </div>
+      </div>
+    </button>`;
+  }).join('');
+
+  return `<!doctype html>
+  <html dir="${direction}" class="${layoutClass}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>${upstreamLoginStyles}</style>
+    <style>${theme}</style>
+  </head>
+  <body class="${layoutClass}">
+    <div id="loginPage" data-role="page" class="page standalonePage backdropPage" data-backbutton="false" data-backdroptype="splashscreen">
+      <div class="padded-left padded-right padded-bottom-page margin-auto-y">
+        <form class="manualLoginForm margin-auto-x${manual ? '' : ' hide'}">
+          <div class="padded-left padded-right flex align-items-center justify-content-center">
+            <h1 class="sectionTitle">Please sign in</h1>
+          </div>
+          <div class="inputContainer"><input is="emby-input" type="text" id="txtManualName" required="required" /></div>
+          <div class="inputContainer"><input is="emby-input" id="txtManualPassword" type="password" /></div>
+          <button is="emby-button" type="submit" class="raised button-submit block"><span>Sign In</span></button>
+        </form>
+        <div class="visualLoginForm${manual ? ' hide' : ''}" style="text-align:center">
+          <h1 style="margin-top:1em">Please sign in</h1>
+          <div id="divUsers" class="itemsContainer vertical-wrap centered${tv ? ' itemsContainer-tv' : ''}">${users}</div>
+        </div>
+        <div class="readOnlyContent" style="margin:.5em auto 1em">
+          <button is="emby-button" type="button" class="raised cancel block btnManual"><span>Manual Login</span></button>
+          <button is="emby-button" type="button" class="raised cancel block btnQuick"><span>Use Quick Connect</span></button>
+          <button is="emby-button" type="button" class="raised cancel block btnForgotPassword"><span>Forgot Password</span></button>
+          <button is="emby-button" type="button" class="raised block btnSelectServer"><span>Change Server</span></button>
+        </div>
+      </div>
+    </div>
+  </body>
+  </html>`;
+}
+
+for (const direction of ['ltr', 'rtl']) {
+  test(`Login visual user cards keep generous square proportions across desktop, tablet, mobile, QHD, and 4K TV (${direction})`, async () => {
+    const cases = [
+      { label: 'compact-320-4u', viewport: { width: 320, height: 480 }, isMobile: true, hasTouch: true, layoutClass: 'layout-mobile', userCount: 4, minCardW: 120, minAvatarW: 100, expectedRows: 2 },
+      { label: 'mobile-390-1u', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, layoutClass: 'layout-mobile', userCount: 1, minCardW: 145, minAvatarW: 125, expectedRows: 1 },
+      { label: 'mobile-390-4u', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, layoutClass: 'layout-mobile', userCount: 4, minCardW: 145, minAvatarW: 125, expectedRows: 2 },
+      { label: 'tablet-744-4u', viewport: { width: 744, height: 1133 }, isMobile: true, hasTouch: true, layoutClass: 'layout-mobile', userCount: 4, minCardW: 170, minAvatarW: 145 },
+      { label: 'desktop-1280-4u', viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, layoutClass: 'layout-desktop', userCount: 4, minCardW: 170, minAvatarW: 145, expectedRows: 1 },
+      { label: 'desktop-1440-2u', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, layoutClass: 'layout-desktop', userCount: 2, minCardW: 170, minAvatarW: 145, expectedRows: 1 },
+      { label: 'desktop-1920-1u', viewport: { width: 1920, height: 1080 }, isMobile: false, hasTouch: false, layoutClass: 'layout-desktop', userCount: 1, minCardW: 170, minAvatarW: 145, expectedRows: 1 },
+      { label: 'desktop-1920-4u', viewport: { width: 1920, height: 1080 }, isMobile: false, hasTouch: false, layoutClass: 'layout-desktop', userCount: 4, minCardW: 170, minAvatarW: 145, expectedRows: 1 },
+      { label: 'desktop-1920-8u', viewport: { width: 1920, height: 1080 }, isMobile: false, hasTouch: false, layoutClass: 'layout-desktop', userCount: 8, minCardW: 170, minAvatarW: 145, expectedRows: 2 },
+      { label: 'qhd-2560-4u', viewport: { width: 2560, height: 1440 }, isMobile: false, hasTouch: false, layoutClass: 'layout-desktop', userCount: 4, minCardW: 200, minAvatarW: 170, expectedRows: 1 },
+      { label: 'tv-4k-focus-4u', viewport: { width: 3840, height: 2160 }, isMobile: false, hasTouch: false, layoutClass: 'layout-tv', tv: true, tvShowAnimation: false, userCount: 4, minCardW: 300, minAvatarW: 260, expectedRows: 1 },
+      { label: 'tv-4k-anim-4u', viewport: { width: 3840, height: 2160 }, isMobile: false, hasTouch: false, layoutClass: 'layout-tv', tv: true, tvShowAnimation: true, userCount: 4, minCardW: 300, minAvatarW: 260, expectedRows: 1 }
+    ];
+
+    for (const c of cases) {
+      const context = await browser.newContext({ viewport: c.viewport, isMobile: c.isMobile, hasTouch: c.hasTouch });
+      const page = await context.newPage();
+      try {
+        await page.setContent(buildLoginHtml({
+          direction,
+          layoutClass: c.layoutClass,
+          tv: Boolean(c.tv),
+          tvShowAnimation: Boolean(c.tvShowAnimation),
+          userCount: c.userCount
+        }));
+
+        const m = await page.evaluate(() => {
+          const viewportW = document.documentElement.clientWidth;
+          const formRect = document.querySelector('.visualLoginForm').getBoundingClientRect();
+          const cards = [...document.querySelectorAll('[data-testid="login-user-card"]')].map(card => {
+            const cardRect = card.getBoundingClientRect();
+            const box = card.querySelector('.cardBox');
+            const boxRect = box.getBoundingClientRect();
+            const scalable = card.querySelector('.cardScalable');
+            const padder = card.querySelector('.cardPadder');
+            const avatar = card.querySelector('.cardImageContainer, .cardImage');
+            const avatarRect = avatar.getBoundingClientRect();
+            const avatarStyle = getComputedStyle(avatar);
+            const text = card.querySelector('.cardText');
+            const textRect = text.getBoundingClientRect();
+            const textStyle = getComputedStyle(text);
+            return {
+              isPhoto: avatar.classList.contains('cardImageContainer'),
+              top: Math.round(cardRect.top),
+              width: cardRect.width,
+              avatarWidth: avatarRect.width,
+              avatarHeight: avatarRect.height,
+              avatarRadius: parseFloat(avatarStyle.borderTopLeftRadius),
+              padderBg: getComputedStyle(padder).backgroundColor,
+              scalableBorderTop: getComputedStyle(scalable).borderTopWidth,
+              textColor: textStyle.color,
+              textAlign: textStyle.textAlign,
+              textFitsBox: textRect.width <= boxRect.width + 0.5 && text.clientWidth <= boxRect.width + 0.5
+            };
+          });
+
+          const photoAvatar = cards.find(card => card.isPhoto);
+          const defaultAvatar = cards.find(card => !card.isPhoto);
+
+          return {
+            viewportW,
+            docOverflow: document.documentElement.scrollWidth - viewportW,
+            centeredDiff: Math.abs(formRect.left - (viewportW - formRect.right)),
+            formInsideViewport: formRect.left >= -0.5 && formRect.right <= viewportW + 0.5,
+            rows: new Set(cards.map(card => card.top)).size,
+            photoAvatarW: photoAvatar ? photoAvatar.avatarWidth : null,
+            defaultAvatarW: defaultAvatar ? defaultAvatar.avatarWidth : null,
+            cards
+          };
+        });
+
+        assert.equal(m.docOverflow, 0, `${c.label} (${direction}): document must have zero horizontal overflow`);
+        assert.ok(m.formInsideViewport, `${c.label} (${direction}): .visualLoginForm must stay within viewport`);
+        assert.ok(m.centeredDiff <= 1.5, `${c.label} (${direction}): .visualLoginForm must be horizontally centered (diff=${m.centeredDiff})`);
+        if (c.expectedRows) {
+          assert.equal(m.rows, c.expectedRows, `${c.label} (${direction}): unexpected row wrap count`);
+        }
+        if (m.photoAvatarW !== null && m.defaultAvatarW !== null) {
+          assert.ok(
+            Math.abs(m.photoAvatarW - m.defaultAvatarW) <= 1,
+            `${c.label} (${direction}): photo (${m.photoAvatarW}) and default-icon (${m.defaultAvatarW}) avatars must match size`
+          );
+        }
+
+        for (const card of m.cards) {
+          assert.ok(card.width >= c.minCardW, `${c.label} (${direction}): card width ${card.width}px < ${c.minCardW}px`);
+          assert.ok(card.avatarWidth >= c.minAvatarW, `${c.label} (${direction}): avatar width ${card.avatarWidth}px < ${c.minAvatarW}px`);
+          assert.ok(Math.abs(card.avatarWidth - card.avatarHeight) <= 1, `${c.label} (${direction}): avatar must remain 1:1 square (${card.avatarWidth}x${card.avatarHeight})`);
+          assert.ok(card.avatarRadius >= 999 || card.avatarRadius >= card.avatarWidth * 0.45, `${c.label} (${direction}): avatar must stay circular`);
+          assert.equal(card.padderBg, 'rgba(0, 0, 0, 0)', `${c.label} (${direction}): .cardPadder must not bleed opaque #242424 behind circular avatar`);
+          assert.equal(card.scalableBorderTop, '0px', `${c.label} (${direction}): .cardScalable must clear show-focus border`);
+          assert.equal(card.textColor, 'rgb(255, 255, 255)', `${c.label} (${direction}): username label must stay white`);
+          assert.equal(card.textAlign, 'center', `${c.label} (${direction}): username label must be centered`);
+          assert.ok(card.textFitsBox, `${c.label} (${direction}): username label must fit inside .cardBox`);
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  test(`Manual login form stays centered without horizontal overflow (${direction})`, async () => {
+    for (const c of [
+      { label: 'mobile-390-manual', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, layoutClass: 'layout-mobile', expectedDesktopW: false },
+      { label: 'desktop-1920-manual', viewport: { width: 1920, height: 1080 }, isMobile: false, hasTouch: false, layoutClass: 'layout-desktop', expectedDesktopW: true }
+    ]) {
+      const context = await browser.newContext({ viewport: c.viewport, isMobile: c.isMobile, hasTouch: c.hasTouch });
+      const page = await context.newPage();
+      try {
+        await page.setContent(buildLoginHtml({ direction, layoutClass: c.layoutClass, userCount: 0, manual: true }));
+        const m = await page.evaluate(() => {
+          const viewportW = document.documentElement.clientWidth;
+          const formRect = document.querySelector('.manualLoginForm').getBoundingClientRect();
+          return {
+            viewportW,
+            docOverflow: document.documentElement.scrollWidth - viewportW,
+            width: formRect.width,
+            centeredDiff: Math.abs(formRect.left - (viewportW - formRect.right)),
+            insideViewport: formRect.left >= -0.5 && formRect.right <= viewportW + 0.5
+          };
+        });
+
+        assert.equal(m.docOverflow, 0, `${c.label} (${direction}): manual login must have zero horizontal overflow`);
+        assert.ok(m.insideViewport, `${c.label} (${direction}): .manualLoginForm must stay within viewport`);
+        assert.ok(m.centeredDiff <= 1.5, `${c.label} (${direction}): .manualLoginForm must stay centered (diff=${m.centeredDiff})`);
+        if (c.expectedDesktopW) {
+          assert.ok(m.width >= 438 && m.width <= 442, `${c.label} (${direction}): desktop .manualLoginForm should keep ~440px width (got ${m.width})`);
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  });
+}
+
+test('Login user cards respect forced-colors: active, prefers-reduced-motion: reduce, and preview.html mock cards', async () => {
+  const a11yPage = await browser.newPage({ viewport: { width: 1280, height: 800 }, forcedColors: 'active', reducedMotion: 'reduce' });
+  try {
+    await a11yPage.setContent(buildLoginHtml({ userCount: 4 }));
+    const a11y = await a11yPage.evaluate(() => {
+      const form = document.querySelector('.visualLoginForm');
+      const formStyle = getComputedStyle(form);
+      const afterStyle = getComputedStyle(form, '::after');
+      const box = document.querySelector('[data-testid="login-user-card"] .cardBox');
+      const avatar = document.querySelector('[data-testid="login-user-card"] .cardImageContainer');
+      const defaultAvatar = document.querySelectorAll('[data-testid="login-user-card"]')[1].querySelector('.cardImage');
+      const icon = defaultAvatar.querySelector('.cardImageIcon');
+      return {
+        formBlur: formStyle.backdropFilter,
+        formShadow: formStyle.boxShadow,
+        formBg: formStyle.backgroundColor,
+        formColor: formStyle.color,
+        afterDisplay: afterStyle.display,
+        boxTransition: getComputedStyle(box).transitionDuration,
+        avatarShadow: getComputedStyle(avatar).boxShadow,
+        avatarBorderColor: getComputedStyle(avatar).borderTopColor,
+        defaultBg: getComputedStyle(defaultAvatar).backgroundColor,
+        iconColor: getComputedStyle(icon).color,
+        iconOpacity: parseFloat(getComputedStyle(icon).opacity)
+      };
+    });
+
+    assert.equal(a11y.formBlur, 'none');
+    assert.equal(a11y.formShadow, 'none');
+    assert.notEqual(a11y.formBg, a11y.formColor);
+    assert.equal(a11y.afterDisplay, 'none');
+    assert.equal(a11y.boxTransition, '0s');
+    assert.equal(a11y.avatarShadow, 'none');
+    assert.equal(a11y.avatarBorderColor, a11y.formColor);
+    assert.equal(a11y.defaultBg, a11y.formBg);
+    assert.equal(a11y.iconColor, a11y.formColor);
+    assert.equal(a11y.iconOpacity, 1);
+  } finally {
+    await a11yPage.close();
+  }
+
+  const previewHtml = fs.readFileSync(path.join(ROOT_DIR, 'preview.html'), 'utf8')
+    .replace('<link rel="stylesheet" href="obsidian.css">', `<style>${theme}</style>`);
+  const previewPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await previewPage.setContent(previewHtml);
+    await previewPage.evaluate(() => {
+      document.querySelectorAll('.preview-view').forEach(el => el.classList.remove('active'));
+      document.getElementById('loginView').classList.add('active');
+    });
+    const previewMetrics = await previewPage.evaluate(() => {
+      const avatars = [...document.querySelectorAll('#loginView .card.squareCard .cardImageContainer')].map(el => {
+        const r = el.getBoundingClientRect();
+        return { width: r.width, height: r.height };
+      });
+      return avatars;
+    });
+    assert.equal(previewMetrics.length, 2);
+    for (const av of previewMetrics) {
+      assert.ok(av.width >= 76 && av.width <= 84, `preview.html mock avatar width should stay ~80px (got ${av.width})`);
+      assert.ok(av.height >= 76 && av.height <= 84, `preview.html mock avatar height should stay ~80px (got ${av.height})`);
+    }
+  } finally {
+    await previewPage.close();
+  }
+});
