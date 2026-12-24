@@ -1,0 +1,31 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"'
+
+default:
+  tags:
+    - self-hosted
+    - linux
+  interruptible: true
+
+stages:
+  - verify
+
+build-and-verify:
+  stage: verify
+  script:
+    - npm ci --prefer-offline
+    - npm test
+    - npx playwright install chromium
+    - npm run test:live-tv
+    - npm run test:player-osd
+    - npm run test:global-controls
+    - npm run test:shell-overlays
+    - npm run test:music-readers
+    - npm run test:cards-tables
+    - npm run test:xbox-nav
+    - git diff --exit-code obsidian.css
